@@ -1,25 +1,48 @@
 'use client'
 import type { FC } from 'react'
 import type { AppIconType } from '@/types/app'
-import data from '@emoji-mart/data'
 import { cn } from '@langgenius/dify-ui/cn'
 import { RiEditLine } from '@remixicon/react'
 import { useHover } from 'ahooks'
 import { cva } from 'class-variance-authority'
-import { init } from 'emoji-mart'
 import * as React from 'react'
-import { useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
-init({ data })
+// The emoji-mart data blob is ~430 KB raw (~110 KB gzip). Load it lazily so
+// it stays off the initial-load critical path: until the module is ready the
+// component renders the raw unicode emoji (exactly what the server renders),
+// then upgrades to <em-emoji> for consistent cross-platform glyphs.
+let emojiMartState: 'idle' | 'loading' | 'ready' = 'idle'
+const emojiMartListeners = new Set<() => void>()
 
-const subscribeHydrationState = () => () => {}
+const ensureEmojiMartInitialized = () => {
+  if (emojiMartState !== 'idle') return
+  emojiMartState = 'loading'
+  void Promise.all([import('emoji-mart'), import('@emoji-mart/data')]).then(
+    ([{ init }, { default: data }]) => {
+      init({ data })
+      emojiMartState = 'ready'
+      emojiMartListeners.forEach((listener) => listener())
+    },
+  )
+}
 
-const useIsHydrated = () =>
-  useSyncExternalStore(
-    subscribeHydrationState,
-    () => true,
+const subscribeEmojiMart = (listener: () => void) => {
+  emojiMartListeners.add(listener)
+  return () => emojiMartListeners.delete(listener)
+}
+
+const useEmojiMartReady = (enabled: boolean) => {
+  useEffect(() => {
+    if (enabled) ensureEmojiMartInitialized()
+  }, [enabled])
+
+  return useSyncExternalStore(
+    subscribeEmojiMart,
+    () => emojiMartState === 'ready',
     () => false,
   )
+}
 
 type AppIconProps = {
   size?: 'xs' | 'tiny' | 'small' | 'medium' | 'large' | 'xl' | 'xxl'
@@ -111,8 +134,8 @@ const AppIcon: FC<AppIconProps> = ({
 }) => {
   const isValidImageIcon = iconType === 'image' && imageUrl
   const emojiIcon = icon && icon !== '' ? icon : '🤖'
-  const isHydrated = useIsHydrated()
-  const Icon = isHydrated ? <em-emoji key={emojiIcon} id={emojiIcon} /> : emojiIcon
+  const isEmojiMartReady = useEmojiMartReady(!isValidImageIcon && !innerIcon)
+  const Icon = isEmojiMartReady ? <em-emoji key={emojiIcon} id={emojiIcon} /> : emojiIcon
   const wrapperRef = useRef<HTMLSpanElement>(null)
   const isHovering = useHover(wrapperRef)
   const handleKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {

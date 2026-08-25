@@ -27,17 +27,16 @@ vi.mock('@/app/components/base/analytics-consent/consent-store', () => ({
   getAnalyticsConsent: () => mockState.consent,
 }))
 
-vi.mock('../init', () => ({
+vi.mock('../state', () => ({
   getIsAmplitudeInitialized: () => mockState.initialized,
-}))
-
-vi.mock('@amplitude/analytics-browser', () => ({
-  track: (...args: unknown[]) => mockTrack(...args),
-  flush: (...args: unknown[]) => mockFlush(...args),
-  setUserId: (...args: unknown[]) => mockSetUserId(...args),
-  identify: (...args: unknown[]) => mockIdentify(...args),
-  reset: (...args: unknown[]) => mockReset(...args),
-  Identify: MockIdentify,
+  getAmplitudeInstance: () => ({
+    track: (...args: unknown[]) => mockTrack(...args),
+    flush: (...args: unknown[]) => mockFlush(...args),
+    setUserId: (...args: unknown[]) => mockSetUserId(...args),
+    identify: (...args: unknown[]) => mockIdentify(...args),
+    reset: (...args: unknown[]) => mockReset(...args),
+    Identify: MockIdentify,
+  }),
 }))
 
 describe('amplitude utils', () => {

@@ -21,14 +21,13 @@ import { consoleQuery } from '@/service/client'
 import { AppModeEnum } from '@/types/app'
 import { AppCard } from './app-card'
 import { AppCardSkeleton } from './app-card-skeleton'
-import { APP_LIST_GRID_CLASS_NAME } from './constants'
+import { APP_LIST_GRID_CLASS_NAME, STARRED_APP_LIMIT } from './constants'
 import Empty from './empty'
 import FirstEmptyState from './first-empty-state'
 import { useAppListTour } from './hooks/use-app-list-tour'
 import { useWorkflowOnlineUsers } from './hooks/use-workflow-online-users'
 import { StarredAppList } from './starred-app-list'
 
-const STARRED_APP_LIMIT = 100
 const STEP_BY_STEP_TOUR_APP_ROW_CARD_COUNT = 4
 const emptyStarredApps: AppPartial[] = []
 

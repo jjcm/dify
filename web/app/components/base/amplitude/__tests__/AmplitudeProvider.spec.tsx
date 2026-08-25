@@ -1,6 +1,6 @@
 import * as amplitude from '@amplitude/analytics-browser'
 import { sessionReplayPlugin } from '@amplitude/plugin-session-replay-browser'
-import { render } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mockConfig = vi.hoisted(() => ({
@@ -41,30 +41,45 @@ describe('AmplitudeProvider', () => {
     ;({ AmplitudeProvider } = await import('../AmplitudeProvider'))
   })
 
+  // The provider lazy-loads the SDK module, so initialization settles on a
+  // later microtask; flush pending imports before asserting absence.
+  const flushLazyInit = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
   describe('Component', () => {
-    it('initializes amplitude when enabled', () => {
+    it('initializes amplitude when enabled', async () => {
       render(<AmplitudeProvider sessionReplaySampleRate={0.8} />)
 
-      expect(amplitude.init).toHaveBeenCalledWith('test-api-key', expect.any(Object))
+      await waitFor(() => {
+        expect(amplitude.init).toHaveBeenCalledWith('test-api-key', expect.any(Object))
+      })
       expect(sessionReplayPlugin).toHaveBeenCalledWith({ sampleRate: 0.8 })
       expect(amplitude.add).toHaveBeenCalledTimes(2)
       expect(amplitude.setOptOut).toHaveBeenCalledWith(false)
     })
 
-    it('does not re-initialize amplitude on remount', () => {
+    it('does not re-initialize amplitude on remount', async () => {
       const { unmount } = render(<AmplitudeProvider sessionReplaySampleRate={0.8} />)
+
+      await waitFor(() => {
+        expect(amplitude.init).toHaveBeenCalledTimes(1)
+      })
 
       unmount()
       render(<AmplitudeProvider sessionReplaySampleRate={0.8} />)
+      await flushLazyInit()
 
       expect(amplitude.init).toHaveBeenCalledTimes(1)
       expect(sessionReplayPlugin).toHaveBeenCalledTimes(1)
       expect(amplitude.add).toHaveBeenCalledTimes(2)
     })
 
-    it('does not initialize amplitude when disabled', () => {
+    it('does not initialize amplitude when disabled', async () => {
       mockConfig.AMPLITUDE_API_KEY = ''
       render(<AmplitudeProvider />)
+      await flushLazyInit()
 
       expect(amplitude.init).not.toHaveBeenCalled()
       expect(amplitude.add).not.toHaveBeenCalled()
@@ -72,10 +87,11 @@ describe('AmplitudeProvider', () => {
 
     it.each(['unknown', 'denied'] as const)(
       'does not initialize amplitude while consent is %s',
-      (consent) => {
+      async (consent) => {
         mockConsent.value = consent
 
         render(<AmplitudeProvider />)
+        await flushLazyInit()
 
         expect(amplitude.init).not.toHaveBeenCalled()
         expect(amplitude.add).not.toHaveBeenCalled()
@@ -83,8 +99,12 @@ describe('AmplitudeProvider', () => {
       },
     )
 
-    it('opts out on revoke and resumes without reinitializing', () => {
+    it('opts out on revoke and resumes without reinitializing', async () => {
       const { rerender } = render(<AmplitudeProvider />)
+
+      await waitFor(() => {
+        expect(amplitude.setOptOut).toHaveBeenLastCalledWith(false)
+      })
 
       mockConsent.value = 'denied'
       rerender(<AmplitudeProvider />)
@@ -94,14 +114,20 @@ describe('AmplitudeProvider', () => {
       mockConsent.value = 'granted'
       rerender(<AmplitudeProvider />)
 
-      expect(amplitude.setOptOut).toHaveBeenLastCalledWith(false)
+      await waitFor(() => {
+        expect(amplitude.setOptOut).toHaveBeenLastCalledWith(false)
+      })
       expect(amplitude.init).toHaveBeenCalledTimes(1)
       expect(sessionReplayPlugin).toHaveBeenCalledTimes(1)
       expect(amplitude.add).toHaveBeenCalledTimes(2)
     })
 
-    it('opts out when the runtime leaves the first-party route boundary', () => {
+    it('opts out when the runtime leaves the first-party route boundary', async () => {
       const { rerender } = render(<AmplitudeProvider active />)
+
+      await waitFor(() => {
+        expect(amplitude.init).toHaveBeenCalledTimes(1)
+      })
 
       rerender(<AmplitudeProvider active={false} />)
 
@@ -110,6 +136,9 @@ describe('AmplitudeProvider', () => {
 
     it('pageNameEnrichmentPlugin logic works as expected', async () => {
       render(<AmplitudeProvider />)
+      await waitFor(() => {
+        expect(amplitude.add).toHaveBeenCalled()
+      })
       const plugin = vi.mocked(amplitude.add).mock.calls[0]?.[0] as
         | amplitude.Types.EnrichmentPlugin
         | undefined

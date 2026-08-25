@@ -546,12 +546,15 @@ describe('AppCard', () => {
       expect(screen.getByText('Test Author')).toBeInTheDocument()
     })
 
-    it('should render app icon', () => {
-      // AppIcon component renders the emoji icon from app data
+    it('should render app icon', async () => {
+      // AppIcon lazy-loads the emoji-mart module, then upgrades the raw
+      // unicode fallback to <em-emoji>.
       const { container } = render(<AppCard app={mockApp} />)
-      const emojiIcon = container.querySelector(`em-emoji[id="${mockApp.icon}"]`)
-      const imageIcon = container.querySelector('img')
-      expect(emojiIcon || imageIcon).toBeTruthy()
+      await waitFor(() => {
+        const emojiIcon = container.querySelector(`em-emoji[id="${mockApp.icon}"]`)
+        const imageIcon = container.querySelector('img')
+        expect(emojiIcon || imageIcon).toBeTruthy()
+      })
     })
 
     it('should render app type icon', () => {

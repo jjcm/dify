@@ -184,5 +184,17 @@ export const namespaces = [
 ] as const satisfies ReadonlyArray<keyof Resources>
 export type Namespace = (typeof namespaces)[number]
 
+/**
+ * Namespaces embedded into the initial HTML of every page (see
+ * `getResources` in `server.ts`). Keep this to what the layout shell and
+ * the common entry pages render at boot: every additional namespace is
+ * serialized into every document response. All other namespaces are
+ * loaded through the i18next resources backend - during SSR the render
+ * suspends until the namespace module resolves (an in-memory import), and
+ * on the client i18next fetches the remaining namespace chunks after
+ * initialization, off the initial-load critical path.
+ */
+export const bootNamespaces = ['app', 'common'] as const satisfies ReadonlyArray<Namespace>
+
 export const namespacesInFileName = namespaces.map((ns) => kebabCase(ns))
 export type NamespaceInFileName = (typeof namespacesInFileName)[number]
