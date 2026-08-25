@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import ImportFromMarketplaceTemplateModal from '../import-from-marketplace-template-modal'
 
 const mockUseMarketplaceTemplateDetail = vi.fn()
@@ -32,7 +32,7 @@ describe('ImportFromMarketplaceTemplateModal', () => {
     })
   })
 
-  it('renders marketplace emoji icons without exposing the emoji id as text', () => {
+  it('renders marketplace emoji icons without exposing the emoji id as text', async () => {
     render(
       <ImportFromMarketplaceTemplateModal
         templateId="human-input-writing"
@@ -42,6 +42,10 @@ describe('ImportFromMarketplaceTemplateModal', () => {
     )
 
     expect(screen.getByText('Human Input: Writing Assistant')).toBeInTheDocument()
+    // AppIcon lazy-loads the emoji-mart data and shows the raw id only until
+    // the module resolves (same as the server-rendered fallback).
+    if (screen.queryByText('technologist'))
+      await waitForElementToBeRemoved(() => screen.queryByText('technologist'))
     expect(screen.queryByText('technologist')).not.toBeInTheDocument()
   })
 })
