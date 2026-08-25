@@ -2,7 +2,6 @@ import type { i18n as I18nInstance, Resource, ResourceLanguage } from 'i18next'
 import type { Locale } from '.'
 import type { Namespace, NamespaceInFileName } from './resources'
 import { match } from '@formatjs/intl-localematcher'
-import { camelCase } from 'es-toolkit/string'
 import { createInstance } from 'i18next'
 import resourcesToBackend from 'i18next-resources-to-backend'
 import Negotiator from 'negotiator'
@@ -12,7 +11,7 @@ import { cookies, headers } from '@/next/headers'
 import { serverOnlyContext } from '@/utils/server-only-context'
 import { i18n } from '.'
 import { loadI18nResource } from './load-resource'
-import { namespacesInFileName } from './resources'
+import { bootNamespaces } from './resources'
 import { getInitOptions } from './settings'
 
 const [getLocaleCache, setLocaleCache] = serverOnlyContext<Locale | null>(null)
@@ -82,15 +81,23 @@ export const getLocaleOnServer = async (): Promise<Locale> => {
   return matchedLocale
 }
 
-export const getResources = cache(async (lng: Locale): Promise<Resource> => {
-  const messages = {} as ResourceLanguage
+/**
+ * Load the namespaces serialized into the initial HTML. Only the boot
+ * namespaces are embedded (they double the payload: once in the RSC flight
+ * data and once in the DOM); the rest resolve through the i18next
+ * resources backend on demand.
+ */
+export const getResources = cache(
+  async (lng: Locale, ns: ReadonlyArray<Namespace> = bootNamespaces): Promise<Resource> => {
+    const messages = {} as ResourceLanguage
 
-  await Promise.all(
-    namespacesInFileName.map(async (ns) => {
-      const mod = await loadI18nResource(lng, ns)
-      messages[camelCase(ns)] = mod.default
-    }),
-  )
+    await Promise.all(
+      ns.map(async (namespace) => {
+        const mod = await loadI18nResource(lng, namespace)
+        messages[namespace] = mod.default
+      }),
+    )
 
-  return { [lng]: messages }
-})
+    return { [lng]: messages }
+  },
+)
