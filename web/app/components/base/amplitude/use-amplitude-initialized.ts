@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { getIsAmplitudeInitialized, subscribeAmplitudeInitialization } from './init'
+import { getIsAmplitudeInitialized, subscribeAmplitudeInitialization } from './state'
 
 const getServerAmplitudeInitialized = () => false
 

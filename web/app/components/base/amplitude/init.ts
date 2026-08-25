@@ -1,23 +1,16 @@
 import * as amplitude from '@amplitude/analytics-browser'
 import { sessionReplayPlugin } from '@amplitude/plugin-session-replay-browser'
 import { AMPLITUDE_API_KEY } from '@/config'
+import {
+  getIsAmplitudeInitialized,
+  markAmplitudeInitializing,
+  notifyAmplitudeInitialized,
+  resetAmplitudeInitialization,
+  setAmplitudeInstance,
+} from './state'
 
 export type AmplitudeInitializationOptions = {
   sessionReplaySampleRate?: number
-}
-
-let isAmplitudeInitialized = false
-const initializationListeners = new Set<() => void>()
-
-export const getIsAmplitudeInitialized = () => isAmplitudeInitialized
-
-export const subscribeAmplitudeInitialization = (listener: () => void) => {
-  initializationListeners.add(listener)
-  return () => initializationListeners.delete(listener)
-}
-
-const notifyAmplitudeInitialized = () => {
-  initializationListeners.forEach((listener) => listener())
 }
 
 // Map URL pathname to English page name for consistent Amplitude tracking
@@ -61,9 +54,9 @@ const createPageNameEnrichmentPlugin = (): amplitude.Types.EnrichmentPlugin => {
 export const ensureAmplitudeInitialized = ({
   sessionReplaySampleRate = 0.5,
 }: AmplitudeInitializationOptions = {}) => {
-  if (!AMPLITUDE_API_KEY || isAmplitudeInitialized) return
+  if (!AMPLITUDE_API_KEY || getIsAmplitudeInitialized()) return
 
-  isAmplitudeInitialized = true
+  markAmplitudeInitializing()
 
   try {
     amplitude.init(AMPLITUDE_API_KEY, {
@@ -82,14 +75,10 @@ export const ensureAmplitudeInitialized = ({
         sampleRate: sessionReplaySampleRate,
       }),
     )
+    setAmplitudeInstance(amplitude)
     notifyAmplitudeInitialized()
   } catch (error) {
-    isAmplitudeInitialized = false
+    resetAmplitudeInitialization()
     throw error
   }
-}
-
-export const setAmplitudeOptOut = (optOut: boolean) => {
-  if (!AMPLITUDE_API_KEY || !isAmplitudeInitialized) return
-  amplitude.setOptOut(optOut)
 }

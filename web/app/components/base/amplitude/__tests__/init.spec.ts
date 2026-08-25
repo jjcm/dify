@@ -44,7 +44,7 @@ describe('amplitude init helper', () => {
     })
 
     it('should expose readiness after initialization completes', async () => {
-      const { getIsAmplitudeInitialized } = await import('../init')
+      const { getIsAmplitudeInitialized } = await import('../state')
 
       expect(getIsAmplitudeInitialized()).toBe(false)
       ensureAmplitudeInitialized()
@@ -53,7 +53,7 @@ describe('amplitude init helper', () => {
     })
 
     it('should notify readiness subscribers after plugins are registered', async () => {
-      const { subscribeAmplitudeInitialization } = await import('../init')
+      const { subscribeAmplitudeInitialization } = await import('../state')
       const listener = vi.fn()
       const unsubscribe = subscribeAmplitudeInitialization(listener)
 
@@ -76,7 +76,7 @@ describe('amplitude init helper', () => {
 
   describe('setAmplitudeOptOut', () => {
     it('only updates opt-out after amplitude has initialized', async () => {
-      const { setAmplitudeOptOut } = await import('../init')
+      const { setAmplitudeOptOut } = await import('../utils')
 
       setAmplitudeOptOut(true)
       expect(amplitude.setOptOut).not.toHaveBeenCalled()
