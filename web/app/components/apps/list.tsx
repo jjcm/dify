@@ -23,7 +23,7 @@ import { AppListCatalog } from './app-list-catalog'
 import { AppListCreationModals } from './app-list-creation-modals'
 import { AppListHeader } from './app-list-header'
 import { AppListTagManagementModal } from './app-list-tag-management-modal'
-import { APP_LIST_SEARCH_DEBOUNCE_MS } from './constants'
+import { APP_LIST_SEARCH_DEBOUNCE_MS, DEFAULT_APP_LIST_QUERY } from './constants'
 import { useDSLDragDrop } from './hooks/use-dsl-drag-drop'
 import { appListQueryParsers } from './query-params'
 
@@ -75,8 +75,7 @@ export function List({ onCreateLearnDify, onTryLearnDify }: Props) {
 
   const appListQuery = useMemo<AppListQuery>(
     () => ({
-      page: 1,
-      limit: 30,
+      ...DEFAULT_APP_LIST_QUERY,
       name: debouncedKeywords,
       sort_by: sortBy,
       ...(tagIDs.length ? { tag_ids: tagIDs } : {}),
